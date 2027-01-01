@@ -108,6 +108,22 @@ export const lookupNotificationAuthor = [
 	{ $unwind: { path: '$authorData', preserveNullAndEmptyArrays: true } },
 ];
 
+const shapePlayersLookup = (hiddenFields: string[]) => ({
+	$lookup: {
+		from: 'members',
+		localField: 'matchPlayers',
+		foreignField: '_id',
+		pipeline: [{ $unset: hiddenFields }],
+		as: 'playersData',
+	},
+});
+export const lookupPlayers = shapePlayersLookup(['memberPassword']);
+export const lookupPublicPlayers = shapePlayersLookup(['memberPassword', 'memberPhone']);
+
+export const addPlacesLeft = {
+	$addFields: { matchPlacesLeft: { $max: [0, { $subtract: ['$matchNeeded', { $size: '$matchPlayers' }] }] } },
+};
+
 export const unwindMember = { $unwind: { path: '$memberData', preserveNullAndEmptyArrays: true } };
 
 export const lookupBookingField = [

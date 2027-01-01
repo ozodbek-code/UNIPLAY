@@ -51,6 +51,11 @@ const NotificationSchema = new Schema(
 			type: Schema.Types.ObjectId,
 			ref: 'Booking',
 		},
+
+		matchId: {
+			type: Schema.Types.ObjectId,
+			ref: 'Match',
+		},
 	},
 	{ timestamps: true, collection: 'notifications' },
 );

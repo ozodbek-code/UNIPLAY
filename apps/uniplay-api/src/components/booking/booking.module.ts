@@ -4,6 +4,7 @@ import BookingSchema from '../../schemas/Booking.model';
 import FieldSchema from '../../schemas/Field.model';
 import MemberSchema from '../../schemas/Member.model';
 import { AuthModule } from '../auth/auth.module';
+import { MatchModule } from '../match/match.module';
 import { NotificationModule } from '../notification/notification.module';
 import { BookingResolver } from './booking.resolver';
 import { BookingService } from './booking.service';
@@ -21,6 +22,7 @@ import { BookingService } from './booking.service';
 		]),
 		AuthModule,
 		NotificationModule,
+		MatchModule,
 	],
 	providers: [BookingResolver, BookingService],
 	exports: [BookingService],

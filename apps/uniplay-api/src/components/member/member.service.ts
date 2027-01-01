@@ -22,6 +22,7 @@ import { StatisticModifier, T } from '../../libs/types/common';
 import { AuthService } from '../auth/auth.service';
 import { BookingService } from '../booking/booking.service';
 import { LikeService } from '../like/like.service';
+import { MatchService } from '../match/match.service';
 import { NotificationService } from '../notification/notification.service';
 import { ViewService } from '../view/view.service';
 
@@ -34,6 +35,7 @@ export class MemberService {
 		private readonly bookingService: BookingService,
 		private readonly likeService: LikeService,
 		private readonly viewService: ViewService,
+		private readonly matchService: MatchService,
 		private readonly notificationService: NotificationService,
 	) {}
 
@@ -181,6 +183,7 @@ export class MemberService {
 		// A blocked player must not keep the slots busy
 		if (result.memberStatus !== MemberStatus.ACTIVE) {
 			await this.bookingService.cancelUpcomingBookings({ memberId: targetId }, adminId);
+			await this.matchService.removePlayer(targetId);
 		}
 		return result;
 	}

@@ -1,7 +1,13 @@
 import { Controller, Get, Logger } from '@nestjs/common';
 import { Cron, Timeout } from '@nestjs/schedule';
 import { BatchService } from './batch.service';
-import { BATCH_BOOKING_REMINDERS, BATCH_COMPLETE_BOOKINGS, BATCH_TIME_ZONE, BATCH_TOP_RANKS } from './lib/config';
+import {
+	BATCH_BOOKING_REMINDERS,
+	BATCH_COMPLETE_BOOKINGS,
+	BATCH_MATCH_REMINDERS,
+	BATCH_TIME_ZONE,
+	BATCH_TOP_RANKS,
+} from './lib/config';
 
 /** Cron format: second minute hour day month weekday **/
 @Controller()
@@ -25,6 +31,7 @@ export class BatchController {
 	@Cron('0 */10 * * * *', { name: BATCH_BOOKING_REMINDERS, timeZone: BATCH_TIME_ZONE })
 	public async sendBookingReminders(): Promise<void> {
 		await this.execute(BATCH_BOOKING_REMINDERS, () => this.batchService.sendBookingReminders());
+		await this.execute(BATCH_MATCH_REMINDERS, () => this.batchService.sendMatchReminders());
 	}
 
 	/** Every night at 04:00 in Korea **/

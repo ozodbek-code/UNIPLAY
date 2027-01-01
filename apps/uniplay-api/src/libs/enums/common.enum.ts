@@ -36,6 +36,12 @@ export enum Message {
 	BOOKING_NOT_ACTIVE = 'This booking is already cancelled or completed!',
 	CANCEL_TOO_LATE = 'It is too late to cancel this booking!',
 
+	/** MATCH **/
+	MATCH_EXISTS = 'You are already looking for players for this booking!',
+	MATCH_FULL = 'This match already has enough players!',
+	ALREADY_JOINED = 'You are already in this match!',
+	ALREADY_PLAYING = 'You already play in another match at this time!',
+
 	/** REVIEW **/
 	REVIEW_ONLY_AFTER_PLAY = 'You can review a field only after playing there!',
 	ALREADY_REVIEWED = 'You have already reviewed this field!',

@@ -14,6 +14,7 @@ export interface NotificationInput {
 	receiverId: ObjectId;
 	fieldId?: ObjectId;
 	bookingId?: ObjectId;
+	matchId?: ObjectId;
 }
 
 @InputType()

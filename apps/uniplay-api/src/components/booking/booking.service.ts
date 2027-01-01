@@ -6,6 +6,7 @@ import {
 	bookingMaxDays,
 	bookingMaxUpcoming,
 	isDuplicateError,
+	lookupAuthMemberLiked,
 	lookupBookingField,
 	lookupBookingOwner,
 	lookupMember,
@@ -13,11 +14,12 @@ import {
 	unwindMember,
 	visibleFieldStatuses,
 } from '../../libs/config';
-import { Booking, Bookings, BookingSlot, FieldSchedule } from '../../libs/dto/booking/booking';
+import { Booking, Bookings, BookingSlot, CitySchedule, CitySlot, FieldSchedule } from '../../libs/dto/booking/booking';
 import {
 	AllBookingsInquiry,
 	BookingInput,
 	BookingsInquiry,
+	CityScheduleInquiry,
 	ScheduleInquiry,
 } from '../../libs/dto/booking/booking.input';
 import { SportField } from '../../libs/dto/field/field';
@@ -29,6 +31,7 @@ import { MemberType } from '../../libs/enums/member.enum';
 import { NotificationGroup, NotificationType } from '../../libs/enums/notification.enum';
 import { addHours, getKoreanDate, shapeKoreanTime } from '../../libs/time';
 import { T } from '../../libs/types/common';
+import { MatchService } from '../match/match.service';
 import { NotificationService } from '../notification/notification.service';
 
 @Injectable()
@@ -37,6 +40,7 @@ export class BookingService {
 		@InjectModel('Booking') private readonly bookingModel: Model<Booking>,
 		@InjectModel('Field') private readonly fieldModel: Model<SportField>,
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		private readonly matchService: MatchService,
 		private readonly notificationService: NotificationService,
 	) {}
 
@@ -60,6 +64,58 @@ export class BookingService {
 			slots.push({ hour, isAvailable });
 		}
 		return { fieldId: field._id, bookingDate, fieldPrice: field.fieldPrice, slots };
+	}
+
+	public async getCitySchedule(memberId: ObjectId | null, input: CityScheduleInquiry): Promise<CitySchedule> {
+		const { page, limit, fieldLocation, bookingDate, typeList } = input;
+		const match: T = { fieldStatus: FieldStatus.ACTIVE, fieldLocation };
+		if (typeList?.length) match.fieldType = { $in: typeList };
+
+		const [{ list, metaCounter }] = await this.fieldModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: { fieldRank: -1, _id: -1 } },
+				{
+					$facet: {
+						list: [{ $skip: (page - 1) * limit }, { $limit: limit }, lookupAuthMemberLiked(memberId)],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+
+		// Two requests for all fields together, not one for each field
+		const fieldIds: ObjectId[] = list.map((ele: SportField) => ele._id);
+		const [bookings, matches] = await Promise.all([
+			this.bookingModel
+				.find({ fieldId: { $in: fieldIds }, bookingDate, bookingStatus: BookingStatus.CONFIRMED })
+				.lean<Booking[]>()
+				.exec(),
+			this.matchService.findOpenMatches(fieldIds, bookingDate),
+		]);
+		const shapeKey = (fieldId: ObjectId, hour: number): string => `${fieldId}-${hour}`;
+		const bookingMap = new Map(bookings.map((ele) => [shapeKey(ele.fieldId, ele.bookingHour), ele]));
+		const matchMap = new Map(matches.map((ele) => [shapeKey(ele.fieldId, ele.matchHour), ele]));
+
+		return {
+			bookingDate,
+			metaCounter,
+			list: list.map((field: SportField) => {
+				const slots: CitySlot[] = [];
+				for (let hour = field.fieldOpenHour; hour < field.fieldCloseHour; hour++) {
+					const booking = bookingMap.get(shapeKey(field._id, hour));
+					const openMatch = matchMap.get(shapeKey(field._id, hour));
+					slots.push({
+						hour,
+						isAvailable: !booking && !this.findSlotProblem(field, bookingDate, hour),
+						bookingId: booking && String(booking.memberId) === String(memberId) ? booking._id : undefined,
+						matchId: openMatch?._id,
+						matchPlacesLeft: openMatch?.matchPlacesLeft,
+					});
+				}
+				return { fieldData: field, slots };
+			}),
+		};
 	}
 
 	public async createBooking(memberId: ObjectId, input: BookingInput): Promise<Booking> {
@@ -188,6 +244,7 @@ export class BookingService {
 		if (!result) return null;
 
 		await this.editBookingStats(result, -1);
+		await this.matchService.cancelByBooking(result._id);
 
 		// Everyone except the one who cancelled is told; an admin acts as the system
 		const { memberId, ownerId } = result;

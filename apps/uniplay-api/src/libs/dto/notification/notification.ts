@@ -35,6 +35,9 @@ export class Notification {
 	@Field(() => String, { nullable: true })
 	bookingId?: ObjectId;
 
+	@Field(() => String, { nullable: true })
+	matchId?: ObjectId;
+
 	@Field(() => Date)
 	createdAt: Date;
 

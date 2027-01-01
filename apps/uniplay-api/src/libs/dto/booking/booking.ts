@@ -96,3 +96,39 @@ export class FieldSchedule {
 	@Field(() => [BookingSlot])
 	slots: BookingSlot[];
 }
+
+/** One hour of a field on the city map **/
+@ObjectType()
+export class CitySlot extends BookingSlot {
+	/** Filled when this hour is booked by the one who asks **/
+	@Field(() => String, { nullable: true })
+	bookingId?: ObjectId;
+
+	/** Filled when the players of this hour are looking for more people **/
+	@Field(() => String, { nullable: true })
+	matchId?: ObjectId;
+
+	@Field(() => Int, { nullable: true })
+	matchPlacesLeft?: number;
+}
+
+@ObjectType()
+export class CityField {
+	@Field(() => SportField)
+	fieldData: SportField;
+
+	@Field(() => [CitySlot])
+	slots: CitySlot[];
+}
+
+@ObjectType()
+export class CitySchedule {
+	@Field(() => String)
+	bookingDate: string;
+
+	@Field(() => [CityField])
+	list: CityField[];
+
+	@Field(() => [TotalCounter], { nullable: true })
+	metaCounter: TotalCounter[];
+}

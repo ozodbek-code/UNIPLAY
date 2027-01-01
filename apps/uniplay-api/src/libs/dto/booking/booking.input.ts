@@ -4,6 +4,7 @@ import { IsISO8601, IsNotEmpty, IsOptional, Matches, Max, Min, ValidateNested } 
 import { dateFormat } from '../../config';
 import { BookingStatus } from '../../enums/booking.enum';
 import { Direction } from '../../enums/common.enum';
+import { FieldLocation, FieldType } from '../../enums/field.enum';
 import { OrdinaryInquiry } from '../field/field.input';
 
 @InputType()
@@ -27,6 +28,24 @@ export class BookingInput extends ScheduleInquiry {
 	@Max(23)
 	@Field(() => Int)
 	bookingHour: number;
+}
+
+/** All hours of one day for the fields of a city: the best ranked fields come first **/
+@InputType()
+export class CityScheduleInquiry extends OrdinaryInquiry {
+	@IsNotEmpty()
+	@Field(() => FieldLocation)
+	fieldLocation: FieldLocation;
+
+	/** Korean date: YYYY-MM-DD **/
+	@Matches(dateFormat)
+	@IsISO8601({ strict: true })
+	@Field(() => String)
+	bookingDate: string;
+
+	@IsOptional()
+	@Field(() => [FieldType], { nullable: true })
+	typeList?: FieldType[];
 }
 
 /** PLAYER **/

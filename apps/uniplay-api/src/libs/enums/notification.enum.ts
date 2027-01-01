@@ -7,6 +7,10 @@ export enum NotificationType {
 	BOOKING_CANCELLED = 'BOOKING_CANCELLED',
 	BOOKING_REMINDER = 'BOOKING_REMINDER',
 	FIELD_STATUS = 'FIELD_STATUS',
+	MATCH_JOINED = 'MATCH_JOINED',
+	MATCH_LEFT = 'MATCH_LEFT',
+	MATCH_CANCELLED = 'MATCH_CANCELLED',
+	MATCH_REMINDER = 'MATCH_REMINDER',
 }
 registerEnumType(NotificationType, {
 	name: 'NotificationType',
@@ -24,6 +28,7 @@ export enum NotificationGroup {
 	MEMBER = 'MEMBER',
 	FIELD = 'FIELD',
 	BOOKING = 'BOOKING',
+	MATCH = 'MATCH',
 }
 registerEnumType(NotificationGroup, {
 	name: 'NotificationGroup',
