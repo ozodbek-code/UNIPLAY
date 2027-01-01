@@ -1,0 +1,43 @@
+import { registerEnumType } from '@nestjs/graphql';
+
+export enum Message {
+	/** COMMON **/
+	SOMETHING_WENT_WRONG = 'Something went wrong!',
+	NO_DATA_FOUND = 'No data found!',
+	CREATE_FAILED = 'Create failed!',
+	UPDATE_FAILED = 'Update failed!',
+	REMOVE_FAILED = 'Remove failed!',
+	UPLOAD_FAILED = 'Upload failed!',
+	BAD_REQUEST = 'Bad request!',
+
+	/** MEMBER & AUTH **/
+	USED_NICK_OR_PHONE = 'This nickname or phone number is already in use!',
+	NO_MEMBER_NICK = 'No member with that nickname!',
+	BLOCKED_USER = 'You have been blocked, please contact the administrator!',
+	WRONG_PASSWORD = 'Wrong password, please try again!',
+	NOT_AUTHENTICATED = 'You are not authenticated, please login first!',
+	TOKEN_NOT_EXIST = 'Bearer token is not provided!',
+	ONLY_SPECIFIC_ROLES_ALLOWED = 'Allowed only for members with specific roles!',
+	NOT_ALLOWED_REQUEST = 'You are not allowed to perform this request!',
+	PROVIDE_ALLOWED_FORMAT = 'Please provide jpg, jpeg or png images!',
+
+	/** FIELD & BOOKING **/
+	INVALID_WORKING_HOURS = 'Closing hour must be later than opening hour!',
+	FIELD_HAS_BOOKINGS = 'This field has upcoming bookings!',
+	FIELD_CLOSED = 'The field is closed at this time!',
+	SLOT_IN_PAST = 'You can not book a past time!',
+	SLOT_ALREADY_BOOKED = 'This time is already booked!',
+	CANCEL_TOO_LATE = 'It is too late to cancel this booking!',
+
+	/** REVIEW **/
+	REVIEW_ONLY_AFTER_PLAY = 'You can review a field only after playing there!',
+	ALREADY_REVIEWED = 'You have already reviewed this field!',
+}
+
+export enum Direction {
+	ASC = 1,
+	DESC = -1,
+}
+registerEnumType(Direction, {
+	name: 'Direction',
+});
