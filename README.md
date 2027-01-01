@@ -10,10 +10,10 @@ NestJS, GraphQL (Apollo), MongoDB (Mongoose), TypeScript
 
 ## Apps
 
-| App             | Purpose                                     |
-| --------------- | ------------------------------------------- |
-| `uniplay-api`   | Main GraphQL server                         |
-| `uniplay-batch` | Scheduled jobs (booking status, top fields) |
+| App             | Purpose                                               |
+| --------------- | ----------------------------------------------------- |
+| `uniplay-api`   | Main GraphQL server                                   |
+| `uniplay-batch` | Scheduled jobs (booking status, reminders, top ranks) |
 
 ## Getting started
 
