@@ -3,7 +3,9 @@ import { MongooseModule } from '@nestjs/mongoose';
 import FieldSchema from '../../schemas/Field.model';
 import MemberSchema from '../../schemas/Member.model';
 import { AuthModule } from '../auth/auth.module';
+import { BookingModule } from '../booking/booking.module';
 import { LikeModule } from '../like/like.module';
+import { NotificationModule } from '../notification/notification.module';
 import { ViewModule } from '../view/view.module';
 import { MemberResolver } from './member.resolver';
 import { MemberService } from './member.service';
@@ -15,8 +17,10 @@ import { MemberService } from './member.service';
 			{ name: 'Field', schema: FieldSchema },
 		]),
 		AuthModule,
+		BookingModule,
 		LikeModule,
 		ViewModule,
+		NotificationModule,
 	],
 	providers: [MemberResolver, MemberService],
 	exports: [MemberService],

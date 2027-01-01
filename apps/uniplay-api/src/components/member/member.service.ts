@@ -16,10 +16,13 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { FieldStatus } from '../../libs/enums/field.enum';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
+import { NotificationGroup, NotificationType } from '../../libs/enums/notification.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { StatisticModifier, T } from '../../libs/types/common';
 import { AuthService } from '../auth/auth.service';
+import { BookingService } from '../booking/booking.service';
 import { LikeService } from '../like/like.service';
+import { NotificationService } from '../notification/notification.service';
 import { ViewService } from '../view/view.service';
 
 @Injectable()
@@ -28,8 +31,10 @@ export class MemberService {
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
 		@InjectModel('Field') private readonly fieldModel: Model<SportField>,
 		private readonly authService: AuthService,
+		private readonly bookingService: BookingService,
 		private readonly likeService: LikeService,
 		private readonly viewService: ViewService,
+		private readonly notificationService: NotificationService,
 	) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
@@ -127,6 +132,16 @@ export class MemberService {
 		const likeInput = { memberId, likeRefId, likeGroup: LikeGroup.MEMBER };
 		const modifier = await this.likeService.toggleLike(likeInput);
 		const result = await this.memberStatsEditor({ _id: likeRefId, targetKey: 'memberLikes', modifier });
+		if (modifier === 1) {
+			await this.notificationService.notify({
+				notificationType: NotificationType.LIKE,
+				notificationGroup: NotificationGroup.MEMBER,
+				notificationTitle: 'New like',
+				notificationDesc: 'Someone liked your profile',
+				authorId: memberId,
+				receiverId: likeRefId,
+			});
+		}
 
 		const isMe = String(memberId) === String(likeRefId);
 		if (!isMe && result.memberType !== MemberType.OWNER) delete result.memberPhone;
@@ -161,6 +176,11 @@ export class MemberService {
 			await this.fieldModel
 				.updateMany({ memberId: targetId, fieldStatus: FieldStatus.ACTIVE }, { fieldStatus: FieldStatus.CLOSED })
 				.exec();
+			await this.bookingService.cancelUpcomingBookings({ ownerId: targetId }, adminId);
+		}
+		// A blocked player must not keep the slots busy
+		if (result.memberStatus !== MemberStatus.ACTIVE) {
+			await this.bookingService.cancelUpcomingBookings({ memberId: targetId }, adminId);
 		}
 		return result;
 	}

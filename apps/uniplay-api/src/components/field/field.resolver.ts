@@ -110,7 +110,10 @@ export class FieldResolver {
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => SportField)
-	public async updateFieldByAdmin(@Args('input') input: FieldUpdateByAdmin): Promise<SportField> {
-		return await this.fieldService.updateFieldByAdmin(input);
+	public async updateFieldByAdmin(
+		@Args('input') input: FieldUpdateByAdmin,
+		@AuthMember('_id') adminId: ObjectId,
+	): Promise<SportField> {
+		return await this.fieldService.updateFieldByAdmin(adminId, input);
 	}
 }

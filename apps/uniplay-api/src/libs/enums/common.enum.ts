@@ -28,7 +28,10 @@ export enum Message {
 	OWNER_NOT_ACTIVE = 'The owner of this field is not active!',
 	FIELD_CLOSED = 'The field is closed at this time!',
 	SLOT_IN_PAST = 'You can not book a past time!',
+	SLOT_TOO_FAR = 'You can not book so far ahead!',
 	SLOT_ALREADY_BOOKED = 'This time is already booked!',
+	TOO_MANY_BOOKINGS = 'You have too many upcoming bookings!',
+	BOOKING_NOT_ACTIVE = 'This booking is already cancelled or completed!',
 	CANCEL_TOO_LATE = 'It is too late to cancel this booking!',
 
 	/** REVIEW **/

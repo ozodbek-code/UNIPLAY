@@ -25,10 +25,13 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { FieldStatus } from '../../libs/enums/field.enum';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { MemberType } from '../../libs/enums/member.enum';
+import { NotificationGroup, NotificationType } from '../../libs/enums/notification.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { StatisticModifier, T } from '../../libs/types/common';
+import { BookingService } from '../booking/booking.service';
 import { LikeService } from '../like/like.service';
 import { MemberService } from '../member/member.service';
+import { NotificationService } from '../notification/notification.service';
 import { ViewService } from '../view/view.service';
 
 @Injectable()
@@ -36,8 +39,10 @@ export class FieldService {
 	constructor(
 		@InjectModel('Field') private readonly fieldModel: Model<SportField>,
 		private readonly memberService: MemberService,
+		private readonly bookingService: BookingService,
 		private readonly likeService: LikeService,
 		private readonly viewService: ViewService,
+		private readonly notificationService: NotificationService,
 	) {}
 
 	public async getField(authMember: Member | null, fieldId: ObjectId): Promise<SportField> {
@@ -98,6 +103,17 @@ export class FieldService {
 		const likeInput = { memberId, likeRefId, likeGroup: LikeGroup.FIELD };
 		const modifier = await this.likeService.toggleLike(likeInput);
 		const result = await this.fieldStatsEditor({ _id: likeRefId, targetKey: 'fieldLikes', modifier });
+		if (modifier === 1) {
+			await this.notificationService.notify({
+				notificationType: NotificationType.LIKE,
+				notificationGroup: NotificationGroup.FIELD,
+				notificationTitle: 'New like',
+				notificationDesc: `Someone liked ${result.fieldTitle}`,
+				authorId: memberId,
+				receiverId: result.memberId,
+				fieldId: likeRefId,
+			});
+		}
 		result.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		return result;
 	}
@@ -143,6 +159,7 @@ export class FieldService {
 			if (target.fieldStatus === FieldStatus.PENDING) throw new BadRequestException(Message.FIELD_NOT_APPROVED);
 			search.fieldStatus = { $in: visibleFieldStatuses };
 		}
+		await this.checkAffectedBookings(target._id, data);
 
 		return await this.updateAndReturn(search, data);
 	}
@@ -165,7 +182,7 @@ export class FieldService {
 		return await this.findFields(match, input);
 	}
 
-	public async updateFieldByAdmin(input: FieldUpdateByAdmin): Promise<SportField> {
+	public async updateFieldByAdmin(adminId: ObjectId, input: FieldUpdateByAdmin): Promise<SportField> {
 		const { _id, fieldStatus } = input;
 		const search: T = { _id: shapeIntoMongoObjectId(_id), fieldStatus: { $ne: FieldStatus.DELETE } };
 
@@ -177,10 +194,35 @@ export class FieldService {
 			if (!isOwnerActive) throw new BadRequestException(Message.OWNER_NOT_ACTIVE);
 		}
 
-		return await this.updateAndReturn(search, { fieldStatus });
+		const result = await this.updateAndReturn(search, { fieldStatus });
+		if (fieldStatus !== FieldStatus.ACTIVE) {
+			await this.bookingService.cancelUpcomingBookings({ fieldId: result._id }, adminId);
+		}
+		await this.notificationService.notify({
+			notificationType: NotificationType.FIELD_STATUS,
+			notificationGroup: NotificationGroup.FIELD,
+			notificationTitle: 'Field status changed',
+			notificationDesc: `The administrator changed ${result.fieldTitle} to ${fieldStatus}`,
+			receiverId: result.memberId,
+			fieldId: result._id,
+		});
+		return result;
 	}
 
 	/** SHARED **/
+
+	public async findVisibleField(fieldId: ObjectId): Promise<SportField> {
+		const result = await this.fieldModel
+			.findOne({ _id: fieldId, fieldStatus: { $in: visibleFieldStatuses } })
+			.lean<SportField>()
+			.exec();
+		if (!result) throw new NotFoundException(Message.NO_DATA_FOUND);
+		return result;
+	}
+
+	public async setFieldRating(fieldId: ObjectId, fieldRating: number, fieldReviews: number): Promise<void> {
+		await this.fieldModel.updateOne({ _id: fieldId }, { fieldRating, fieldReviews }).exec();
+	}
 
 	public async fieldStatsEditor(input: StatisticModifier): Promise<SportField> {
 		const { _id, targetKey, modifier } = input;
@@ -210,6 +252,22 @@ export class FieldService {
 			});
 		}
 		return result;
+	}
+
+	/** Players must not lose a confirmed booking because the owner closes the field at that time **/
+	private async checkAffectedBookings(fieldId: ObjectId, data: T): Promise<void> {
+		const { fieldStatus, fieldClosedDates, fieldOpenHour, fieldCloseHour } = data;
+		const isClosing = fieldStatus === FieldStatus.CLOSED || fieldStatus === FieldStatus.DELETE;
+
+		const affected: T[] = [];
+		if (isClosing) affected.push({});
+		if (fieldClosedDates?.length) affected.push({ bookingDate: { $in: fieldClosedDates } });
+		if (fieldOpenHour !== undefined) affected.push({ bookingHour: { $lt: fieldOpenHour } });
+		if (fieldCloseHour !== undefined) affected.push({ bookingHour: { $gte: fieldCloseHour } });
+		if (!affected.length) return;
+
+		const hasBookings = await this.bookingService.hasUpcomingBookings({ fieldId, $or: affected });
+		if (hasBookings) throw new BadRequestException(Message.FIELD_HAS_BOOKINGS);
 	}
 
 	private checkWorkingHours(openHour: number, closeHour: number): void {

@@ -27,11 +27,18 @@ export const availableFieldSorts = [
 	'fieldRank',
 ];
 
+export const availableReviewSorts = ['createdAt', 'reviewRating'];
+
 /** FIELD **/
 export const availableFieldOptions = ['fieldParking', 'fieldShower', 'fieldLighting', 'fieldIndoor'];
 export const visibleFieldStatuses = [FieldStatus.ACTIVE, FieldStatus.CLOSED];
 export const fieldImageFormat = /^uploads\/field\/[\w-]+\.(png|jpg)$/;
 export const dateFormat = /^\d{4}-\d{2}-\d{2}$/;
+
+/** BOOKING **/
+export const bookingCancelHours = 3; // players can not cancel later than this before the start
+export const bookingMaxDays = 30; // how far ahead a field can be booked
+export const bookingMaxUpcoming = 5; // how many upcoming bookings one player can hold
 
 /** HELPERS **/
 export const shapeIntoMongoObjectId = (target: any): ObjectId => {
@@ -63,7 +70,49 @@ export const lookupMember = {
 	},
 };
 
+/** For pages that everyone can open: the phone stays private **/
+export const lookupPublicMember = {
+	$lookup: {
+		from: 'members',
+		localField: 'memberId',
+		foreignField: '_id',
+		pipeline: [{ $unset: ['memberPassword', 'memberPhone'] }],
+		as: 'memberData',
+	},
+};
+
+export const lookupNotificationAuthor = [
+	{
+		$lookup: {
+			from: 'members',
+			localField: 'authorId',
+			foreignField: '_id',
+			pipeline: [{ $unset: ['memberPassword', 'memberPhone'] }],
+			as: 'authorData',
+		},
+	},
+	{ $unwind: { path: '$authorData', preserveNullAndEmptyArrays: true } },
+];
+
 export const unwindMember = { $unwind: { path: '$memberData', preserveNullAndEmptyArrays: true } };
+
+export const lookupBookingField = [
+	{ $lookup: { from: 'fields', localField: 'fieldId', foreignField: '_id', as: 'fieldData' } },
+	{ $unwind: { path: '$fieldData', preserveNullAndEmptyArrays: true } },
+];
+
+export const lookupBookingOwner = [
+	{
+		$lookup: {
+			from: 'members',
+			localField: 'ownerId',
+			foreignField: '_id',
+			pipeline: [{ $unset: 'memberPassword' }],
+			as: 'ownerData',
+		},
+	},
+	{ $unwind: { path: '$ownerData', preserveNullAndEmptyArrays: true } },
+];
 
 export const lookupAuthMemberLiked = (memberId: ObjectId | null, targetRefId: string = '$_id') => {
 	return {
