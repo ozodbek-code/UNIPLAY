@@ -1,9 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { isDuplicateError } from '../../libs/config';
+import { Model, ObjectId } from 'mongoose';
+import {
+	isDuplicateError,
+	lookupAuthMemberLiked,
+	lookupMember,
+	unwindMember,
+	visibleFieldStatuses,
+} from '../../libs/config';
+import { SportFields } from '../../libs/dto/field/field';
+import { OrdinaryInquiry } from '../../libs/dto/field/field.input';
 import { View } from '../../libs/dto/view/view';
 import { ViewInput } from '../../libs/dto/view/view.input';
+import { ViewGroup } from '../../libs/enums/view.enum';
 
 @Injectable()
 export class ViewService {
@@ -22,5 +31,33 @@ export class ViewService {
 			if (isDuplicateError(err)) return false;
 			throw err;
 		}
+	}
+
+	public async getVisitedFields(memberId: ObjectId, input: OrdinaryInquiry): Promise<SportFields> {
+		const { page, limit } = input;
+
+		const result = await this.viewModel
+			.aggregate([
+				{ $match: { memberId, viewGroup: ViewGroup.FIELD } },
+				{ $sort: { updatedAt: -1, _id: -1 } },
+				{ $lookup: { from: 'fields', localField: 'viewRefId', foreignField: '_id', as: 'fieldData' } },
+				{ $unwind: '$fieldData' },
+				{ $replaceRoot: { newRoot: '$fieldData' } },
+				{ $match: { fieldStatus: { $in: visibleFieldStatuses } } },
+				{
+					$facet: {
+						list: [
+							{ $skip: (page - 1) * limit },
+							{ $limit: limit },
+							lookupAuthMemberLiked(memberId),
+							lookupMember,
+							unwindMember,
+						],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+		return result[0];
 	}
 }

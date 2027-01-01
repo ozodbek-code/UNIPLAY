@@ -8,10 +8,12 @@ import {
 	shapeIntoMongoObjectId,
 	shapeIntoSearchRegex,
 } from '../../libs/config';
+import { SportField } from '../../libs/dto/field/field';
 import { Member, Members } from '../../libs/dto/member/member';
 import { LoginInput, MemberInput, MembersInquiry, OwnersInquiry } from '../../libs/dto/member/member.input';
 import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import { Direction, Message } from '../../libs/enums/common.enum';
+import { FieldStatus } from '../../libs/enums/field.enum';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
@@ -24,6 +26,7 @@ import { ViewService } from '../view/view.service';
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		@InjectModel('Field') private readonly fieldModel: Model<SportField>,
 		private readonly authService: AuthService,
 		private readonly likeService: LikeService,
 		private readonly viewService: ViewService,
@@ -151,7 +154,15 @@ export class MemberService {
 		if (String(adminId) === String(targetId)) throw new ForbiddenException(Message.NOT_ALLOWED_REQUEST);
 
 		if (data.memberStatus) data.deletedAt = data.memberStatus === MemberStatus.DELETE ? new Date() : null;
-		return await this.updateAndReturn({ _id: targetId }, data);
+		const result = await this.updateAndReturn({ _id: targetId }, data);
+
+		// Nobody can book a field whose owner is blocked, deleted or no longer an owner
+		if (result.memberStatus !== MemberStatus.ACTIVE || result.memberType !== MemberType.OWNER) {
+			await this.fieldModel
+				.updateMany({ memberId: targetId, fieldStatus: FieldStatus.ACTIVE }, { fieldStatus: FieldStatus.CLOSED })
+				.exec();
+		}
+		return result;
 	}
 
 	/** SHARED **/
@@ -164,6 +175,11 @@ export class MemberService {
 			.exec();
 		if (!result) throw new NotFoundException(Message.UPDATE_FAILED);
 		return result;
+	}
+
+	public async checkActiveOwner(memberId: ObjectId): Promise<boolean> {
+		const search: T = { _id: memberId, memberType: MemberType.OWNER, memberStatus: MemberStatus.ACTIVE };
+		return !!(await this.memberModel.exists(search).exec());
 	}
 
 	private async updateAndReturn(search: T, data: T): Promise<Member> {

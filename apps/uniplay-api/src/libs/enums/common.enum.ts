@@ -24,6 +24,8 @@ export enum Message {
 	/** FIELD & BOOKING **/
 	INVALID_WORKING_HOURS = 'Closing hour must be later than opening hour!',
 	FIELD_HAS_BOOKINGS = 'This field has upcoming bookings!',
+	FIELD_NOT_APPROVED = 'This field is waiting for admin approval!',
+	OWNER_NOT_ACTIVE = 'The owner of this field is not active!',
 	FIELD_CLOSED = 'The field is closed at this time!',
 	SLOT_IN_PAST = 'You can not book a past time!',
 	SLOT_ALREADY_BOOKED = 'This time is already booked!',
