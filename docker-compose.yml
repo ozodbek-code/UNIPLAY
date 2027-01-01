@@ -1,0 +1,39 @@
+# Production: docker compose up -d --build
+services:
+  uniplay-api:
+    build: .
+    image: uniplay
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT_API: 4001
+    # Only this computer can reach the port: visitors come through nginx
+    ports:
+      - '127.0.0.1:4001:4001'
+    # Images stay when the container is rebuilt
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4001/health').then((res) => process.exit(res.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  uniplay-batch:
+    image: uniplay
+    restart: unless-stopped
+    command: ['node', 'dist/apps/uniplay-batch/apps/uniplay-batch/src/main.js']
+    env_file: .env
+    depends_on:
+      uniplay-api:
+        condition: service_healthy
+
+volumes:
+  uploads:

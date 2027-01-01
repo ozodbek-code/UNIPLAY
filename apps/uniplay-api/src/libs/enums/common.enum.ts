@@ -9,6 +9,8 @@ export enum Message {
 	REMOVE_FAILED = 'Remove failed!',
 	UPLOAD_FAILED = 'Upload failed!',
 	BAD_REQUEST = 'Bad request!',
+	TOO_MANY_REQUESTS = 'Too many requests, please try again in a minute!',
+	QUERY_TOO_LARGE = 'This query is too large!',
 
 	/** MEMBER & AUTH **/
 	USED_NICK_OR_PHONE = 'This nickname or phone number is already in use!',

@@ -5,11 +5,25 @@ import { FieldStatus } from './enums/field.enum';
 import { T } from './types/common';
 
 /** ENVIRONMENT: the server does not start when a required variable is missing **/
+export const isProduction = (): boolean => process.env.NODE_ENV === 'production';
+
 export const validateEnv = (env: T): T => {
-	const mongoKey = env.NODE_ENV === 'production' ? 'MONGO_PROD' : 'MONGO_DEV';
-	const missing = [mongoKey, 'SECRET_TOKEN'].filter((key) => !env[key]);
+	const required = ['SECRET_TOKEN', ...(isProduction() ? ['MONGO_PROD', 'CLIENT_URL'] : ['MONGO_DEV'])];
+	const missing = required.filter((key) => !env[key]);
 	if (missing.length) throw new Error(`Missing environment variables: ${missing.join(', ')}`);
+
+	if (isProduction() && env.SECRET_TOKEN.length < 32) {
+		throw new Error('SECRET_TOKEN must have at least 32 characters in production');
+	}
 	return env;
+};
+
+/** CLIENT_URL can hold several addresses separated by commas **/
+export const allowedOrigins = (): string[] => {
+	return (process.env.CLIENT_URL ?? '')
+		.split(',')
+		.map((ele) => ele.trim().replace(/\/$/, ''))
+		.filter(Boolean);
 };
 
 /** SORTING **/

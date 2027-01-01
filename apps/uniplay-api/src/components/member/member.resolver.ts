@@ -1,5 +1,6 @@
 import { UseGuards } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Throttle } from '@nestjs/throttler';
 import GraphQLUpload from 'graphql-upload/GraphQLUpload.mjs';
 import type { ObjectId } from 'mongoose';
 import { shapeIntoMongoObjectId } from '../../libs/config';
@@ -7,6 +8,7 @@ import { Member, Members } from '../../libs/dto/member/member';
 import { LoginInput, MemberInput, MembersInquiry, OwnersInquiry } from '../../libs/dto/member/member.input';
 import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import { MemberType } from '../../libs/enums/member.enum';
+import { strictLimit, uploadLimit } from '../../libs/security';
 import { removeImage, saveImage } from '../../libs/upload';
 import type { FileUpload } from '../../libs/upload';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
@@ -20,16 +22,19 @@ import { MemberService } from './member.service';
 export class MemberResolver {
 	constructor(private readonly memberService: MemberService) {}
 
+	@Throttle(strictLimit)
 	@Mutation(() => Member)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		return await this.memberService.signup(input);
 	}
 
+	@Throttle(strictLimit)
 	@Mutation(() => Member)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		return await this.memberService.login(input);
 	}
 
+	@Throttle(strictLimit)
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async updateMember(
@@ -84,6 +89,7 @@ export class MemberResolver {
 
 	/** IMAGE UPLOADER: target is "member" or "field" **/
 
+	@Throttle(uploadLimit)
 	@UseGuards(AuthGuard)
 	@Mutation(() => String)
 	public async imageUploader(
@@ -93,6 +99,7 @@ export class MemberResolver {
 		return await saveImage(file, target);
 	}
 
+	@Throttle(uploadLimit)
 	@UseGuards(AuthGuard)
 	@Mutation(() => [String])
 	public async imagesUploader(
